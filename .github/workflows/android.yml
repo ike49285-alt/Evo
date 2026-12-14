@@ -1,0 +1,67 @@
+name: android
+
+# Builds the Android app and publishes it as a GitHub release, so the newest
+# APK is always at:
+#   https://github.com/ike49285-alt/Evo/releases/latest/download/evo.apk
+# which is a link you can open on the phone itself.
+on:
+  push:
+    paths:
+      - 'src/**'
+      - 'dist/**'
+      - 'index.html'
+      - 'style.css'
+      - 'android/**'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # to create the release
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # dist/ is committed, but rebuilt here so the app can never ship stale
+      # JavaScript from a commit that forgot to run tsc.
+      - name: Compile TypeScript
+        run: npx -y -p typescript@6.0.2 tsc -p tsconfig.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Build the APK
+        working-directory: android
+        run: >
+          gradle --no-daemon assembleRelease
+          -PevoVersionCode=${{ github.run_number }}
+          -PevoVersionName=1.0.${{ github.run_number }}
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk evo.apk
+          tag="android-${{ github.run_number }}"
+          gh release create "$tag" evo.apk \
+            --target "${{ github.sha }}" \
+            --title "Evo for Android, build ${{ github.run_number }}" \
+            --notes "From ${{ github.ref_name }} at ${GITHUB_SHA::7}. Install over the previous build; your run is kept." \
+            --latest

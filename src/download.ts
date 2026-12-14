@@ -36,6 +36,8 @@
  * and the button works fine there.
  */
 
+import { isNativeApp, nativeSaveFile } from './native.js';
+
 /** The two shapes this module actually calls, declared narrowly rather than
  * as a copy of the platform contract — everything else the runtime offers is
  * none of this file's business. `use` resolves later than the first
@@ -54,7 +56,7 @@ declare global {
 
 export type DownloadOutcome =
   /** Written to disk, or handed to the host's share sheet. */
-  | { status: 'saved'; via: 'viewer' | 'anchor' }
+  | { status: 'saved'; via: 'viewer' | 'anchor' | 'native' }
   /** The viewer was asked and said no (or let the prompt lapse). Never a
    * reason to retry automatically. */
   | { status: 'declined' }
@@ -134,6 +136,16 @@ function describeSaveError(err: unknown): DownloadOutcome {
  * saying no, comes back as a value for the caller to report.
  */
 export async function offerRunDownload(filename: string, text: string): Promise<DownloadOutcome> {
+  if (isNativeApp()) {
+    // The Android app. A WebView ignores <a download> entirely, so this goes
+    // through the system "save as" picker instead, which also lets the player
+    // put the file straight into Drive or Downloads.
+    const outcome = await nativeSaveFile(filename, text);
+    if (outcome.status === 'saved') return { status: 'saved', via: 'native' };
+    if (outcome.status === 'declined') return { status: 'declined' };
+    if (outcome.status === 'failed') return { status: 'failed', message: outcome.message };
+    return { status: 'failed', message: 'Unexpected answer from the file picker.' };
+  }
   const downloads = await viewerDownloads;
   if (downloads) {
     try {

@@ -1,0 +1,69 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The game itself is the same index.html, style.css and dist/ the web build
+// uses, copied in at build time rather than duplicated in the repo. Run
+// `npm run build` (tsc) first if you changed anything in src/ — CI does.
+def webRoot = rootProject.projectDir.parentFile
+def webAssets = layout.buildDirectory.dir('generated/webassets')
+
+def copyWeb = tasks.register('copyWeb', Copy) {
+    from(webRoot) {
+        include 'index.html', 'style.css', 'dist/**'
+    }
+    into webAssets.map { it.dir('www') }
+}
+
+android {
+    namespace 'app.evo.terrarium'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'app.evo.terrarium'
+        minSdk 26
+        // 34, not 35: targeting 35 forces edge-to-edge drawing on Android 15,
+        // which would put the top bar under the status bar.
+        targetSdk 34
+        // CI passes its run number so every build installs over the last.
+        versionCode((project.findProperty('evoVersionCode') ?: '1') as int)
+        versionName project.findProperty('evoVersionName') ?: 'dev'
+    }
+
+    signingConfigs {
+        // See android/README.md: this key is in the repo on purpose. Its only
+        // job is to make every build an installable update of the last one.
+        evo {
+            storeFile file('evo-signing.p12')
+            storePassword 'evo-android'
+            keyAlias 'evo'
+            keyPassword 'evo-android'
+            storeType 'pkcs12'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.evo
+        }
+        debug {
+            signingConfig signingConfigs.evo
+        }
+    }
+
+    sourceSets {
+        main.assets.srcDir(webAssets)
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.named('preBuild') { dependsOn copyWeb }
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.12.1'
+}

@@ -35,6 +35,7 @@
  * Artifact. Here null is the *normal* case, on the build the player uses most,
  * and the button works fine there.
  */
+import { isNativeApp, nativeSaveFile } from './native.js';
 /** Whether we are running anywhere that could be an Artifact viewer. The
  * presence of `window.claude` is the only signal that separates case 3 from
  * case 1 — both have no working capability, but only one has a working
@@ -107,6 +108,19 @@ function describeSaveError(err) {
  * saying no, comes back as a value for the caller to report.
  */
 export async function offerRunDownload(filename, text) {
+    if (isNativeApp()) {
+        // The Android app. A WebView ignores <a download> entirely, so this goes
+        // through the system "save as" picker instead, which also lets the player
+        // put the file straight into Drive or Downloads.
+        const outcome = await nativeSaveFile(filename, text);
+        if (outcome.status === 'saved')
+            return { status: 'saved', via: 'native' };
+        if (outcome.status === 'declined')
+            return { status: 'declined' };
+        if (outcome.status === 'failed')
+            return { status: 'failed', message: outcome.message };
+        return { status: 'failed', message: 'Unexpected answer from the file picker.' };
+    }
     const downloads = await viewerDownloads;
     if (downloads) {
         try {

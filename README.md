@@ -14,6 +14,13 @@ hunting something photosynthetic or smaller, or scavenging what's already
 dead. If a lineage can't make that work, it starves, same as it would in a
 real terrarium. Nothing steps in to save it.
 
+## Android app
+
+There's a real Android app in [`android/`](android/README.md). It saves to a
+file on the phone instead of browser storage, so the 5 MB cap and browser
+clean-ups no longer apply. Install the latest build on your phone from
+<https://github.com/ike49285-alt/Evo/releases/latest/download/evo.apk>.
+
 ## Why "virtunism"
 
 Not "organism," not "cell" — a virtunism is its own thing: a virtual life

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older. Backs up the save file (to the Google account, if
+     the player has backup on), so a run survives a new phone or a reinstall. -->
+<full-backup-content>
+    <include domain="file" path="evo-save.json" />
+</full-backup-content>

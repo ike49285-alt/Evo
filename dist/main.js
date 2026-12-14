@@ -11,6 +11,7 @@ import { defaultTreeCamera, drawTree, hitTestTree, panTreeCamera, zoomTreeCamera
 import { drawSpeciesTree } from './ui/speciestree.js';
 import { exportSave, importSave, loadGame, saveGame } from './save.js';
 import { offerRunDownload } from './download.js';
+import { isNativeApp, nativeOpenFile, onAppLifecycle } from './native.js';
 // The dish at the default population cap. Everything else scales off these.
 const BASE_POP_CAP = 320;
 const BASE_WORLD_WIDTH = 2400;
@@ -1943,9 +1944,9 @@ saveDownloadBtn.addEventListener('click', async () => {
         const outcome = await offerRunDownload(filename, exportSave(origin, world));
         switch (outcome.status) {
             case 'saved':
-                setSaveModalStatus(outcome.via === 'viewer'
-                    ? `Saved as ${filename}.`
-                    : `Download started (${filename}). If nothing appeared, use "Copy run" instead — some browsers block this.`, outcome.via === 'viewer' ? 'good' : null);
+                setSaveModalStatus(outcome.via === 'anchor'
+                    ? `Download started (${filename}). If nothing appeared, use "Copy run" instead — some browsers block this.`
+                    : `Saved as ${filename}.`, outcome.via === 'anchor' ? null : 'good');
                 break;
             case 'declined':
                 // Not an error, and deliberately not styled as one: the player was
@@ -1961,6 +1962,33 @@ saveDownloadBtn.addEventListener('click', async () => {
         saveDownloadBtn.disabled = false;
     }
 });
+// Android app only: pasting a multi-megabyte run into a text box is not a
+// realistic way to move one between phones, so the app can open the file
+// directly. Its text lands in the same box and goes through the same
+// Restore button, so there is still only one route into the simulation.
+const saveOpenBtn = el('save-open-file');
+if (isNativeApp()) {
+    el('save-note').textContent =
+        'This run saves to a file on this phone, and nothing clears it but uninstalling the app. ' +
+            'Keep a copy elsewhere if you might uninstall, or to move it to another device.';
+    saveOpenBtn.hidden = false;
+    saveOpenBtn.addEventListener('click', async () => {
+        saveOpenBtn.disabled = true;
+        try {
+            const outcome = await nativeOpenFile();
+            if (outcome.status === 'opened') {
+                saveImportText.value = outcome.text;
+                setSaveModalStatus(`Loaded ${Math.round(outcome.text.length / 1024)} KB. Press "Restore this run" to use it.`, 'good');
+            }
+            else if (outcome.status === 'failed') {
+                setSaveModalStatus(outcome.message, 'bad');
+            }
+        }
+        finally {
+            saveOpenBtn.disabled = false;
+        }
+    });
+}
 el('save-import').addEventListener('click', async () => {
     const outcome = importSave(saveImportText.value);
     if (outcome.status !== 'loaded') {
@@ -2066,6 +2094,12 @@ document.addEventListener('visibilitychange', () => {
 });
 window.addEventListener('pagehide', attemptSave);
 window.addEventListener('beforeunload', attemptSave);
+// The Android app pauses the page's timers while it is in the background (it
+// would otherwise run the simulation, and drain the battery, with nobody
+// watching). So it saves on the way out, and on the way back in saves again
+// at once: without that, the first second back would show the 20-second
+// "nothing has saved" warning for a gap that was only the app being paused.
+onAppLifecycle(attemptSave, attemptSave);
 renderSaveStatus();
 // How the boot-time load actually went. Both branches used to be silent:
 // an unreadable save just became an empty dish with no explanation, which

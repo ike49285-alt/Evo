@@ -1,5 +1,6 @@
 /**
- * Save/restore for both engines at once, to a single localStorage key.
+ * Save/restore for both engines at once, to a single localStorage key —
+ * or, in the Android app, to a single file (see native.ts).
  * Everything actually simulated (particles, virtunisms, lineages, the
  * ancestry tree, rng state, id counters) round-trips exactly — see each
  * engine's own `serialize()`/`deserialize()` (Origin in chem/origin.ts,
@@ -28,6 +29,7 @@
  */
 import { Origin } from './chem/origin.js';
 import { World } from './sim/world.js';
+import { nativeBridge } from './native.js';
 const SAVE_KEY = 'evo-save-v2';
 // Bumping this on any future breaking change to the serialized shape is
 // the whole safety net — an old save that doesn't match just gets
@@ -142,6 +144,29 @@ export function saveGame(origin, world) {
     catch (e) {
         return { ok: false, outOfSpace: false, message: `Could not package the save: ${describe(e)}` };
     }
+    const bridge = nativeBridge();
+    if (bridge) {
+        // The Android app: a real file, so no browser quota applies and nothing
+        // evicts it. The bridge reports failures as a string rather than
+        // throwing, because a Java exception does not cross into JS usefully.
+        let result;
+        try {
+            result = bridge.writeSave(json) ?? '';
+        }
+        catch (e) {
+            return { ok: false, outOfSpace: false, message: `Could not write the save file: ${describe(e)}` };
+        }
+        if (!result)
+            return { ok: true, bytes: json.length };
+        if (result.startsWith('nospace:')) {
+            return {
+                ok: false,
+                outOfSpace: true,
+                message: `The phone is out of space (this run needs ${Math.round(json.length / 1024)} KB). Free some up, or export the run to keep it.`,
+            };
+        }
+        return { ok: false, outOfSpace: false, message: `Could not write the save file: ${result.replace(/^error:/, '')}` };
+    }
     try {
         localStorage.setItem(SAVE_KEY, json);
         return { ok: true, bytes: json.length };
@@ -188,11 +213,15 @@ function describe(e) {
 }
 export function loadGame() {
     let raw;
+    const bridge = nativeBridge();
     try {
-        raw = localStorage.getItem(SAVE_KEY);
+        raw = bridge ? bridge.readSave() : localStorage.getItem(SAVE_KEY);
     }
     catch (e) {
-        return { status: 'discarded', reason: `Could not read browser storage: ${describe(e)}` };
+        return {
+            status: 'discarded',
+            reason: bridge ? `Could not read the save file: ${describe(e)}` : `Could not read browser storage: ${describe(e)}`,
+        };
     }
     if (!raw)
         return { status: 'empty' };
@@ -250,7 +279,11 @@ export function importSave(text) {
 }
 export function clearSave() {
     try {
-        localStorage.removeItem(SAVE_KEY);
+        const bridge = nativeBridge();
+        if (bridge)
+            bridge.clearSave();
+        else
+            localStorage.removeItem(SAVE_KEY);
     }
     catch {
         // ignore — nothing to clean up if storage isn't available at all

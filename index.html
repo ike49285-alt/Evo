@@ -343,7 +343,7 @@
     <div class="save-box" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">
       <button id="save-modal-close" class="modal-close-btn" aria-label="Close">&#10005;</button>
       <h2 id="save-modal-title">Save data</h2>
-      <p class="save-note">
+      <p id="save-note" class="save-note">
         Browsers can clear their own storage without warning. Keeping a copy
         somewhere else is the only thing that survives that.
       </p>
@@ -353,6 +353,7 @@
       </div>
       <p id="save-modal-status" class="save-status"></p>
       <label class="save-label" for="save-import-text">Restore a run — paste one here:</label>
+      <button id="save-open-file" class="btn" hidden>Open a saved file…</button>
       <textarea id="save-import-text" class="save-textarea" rows="4" spellcheck="false"
         placeholder="Paste an exported Evo run..."></textarea>
       <div class="save-actions">
