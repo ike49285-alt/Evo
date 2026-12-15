@@ -702,6 +702,39 @@ canvas.chart {
 .save-alert strong { letter-spacing: 0.02em; }
 .save-alert span { flex: 1 1 180px; }
 
+/* Android app only: a newer build is available. Top of the dish, so it never
+   sits on top of the save-failure alert at the bottom. */
+.update-banner {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(10, 40, 34, 0.95);
+  border: 1px solid var(--accent);
+  color: var(--text);
+  font-size: var(--fs-body);
+  z-index: 5;
+}
+.update-banner[hidden] { display: none; }
+.update-banner span { flex: 1 1 180px; }
+.app-version {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.app-version[hidden] { display: none; }
+.app-version span { flex: 1 1 160px; }
+
 
 .save-box {
   position: relative;

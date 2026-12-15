@@ -14,6 +14,19 @@ and install it. The first time, Android asks you to allow installs from your
 browser (or Files app); allow it for that app. Later builds install over the
 old one and keep your run.
 
+## Updates
+
+The app checks GitHub for a newer build when it opens, and again when you come
+back to it if it's been 6 hours. If there is one, a banner offers it: **Update**
+saves your run, downloads the new build and opens Android's installer, where
+you confirm. The first time, Android asks you to allow installs from Evo.
+**Save Data → Check for updates** checks right away.
+
+It never installs anything by itself, and only offers builds from this repo's
+releases. Android also refuses any update not signed with the same key as the
+installed app. Only pushes to `claude/android-app` and the main branch publish
+releases, so experimental branches never reach the phone.
+
 ## What's different from the web build
 
 - **Saves go to a file** in the app's own storage (`evo-save.json`), written
@@ -24,6 +37,8 @@ old one and keep your run.
 - **Save Data → Download .json** opens Android's "save as" picker (Downloads,
   Drive, anywhere). **Open a saved file…** loads a run from a file, which is
   how you bring over a run exported from the web version.
+- **It asks for internet only to check for updates.** The game itself runs
+  offline.
 - **In the background, the simulation pauses** instead of running down the
   battery. Back sends the app to the background rather than closing it.
 

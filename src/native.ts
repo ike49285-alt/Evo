@@ -32,6 +32,14 @@ interface EvoNativeBridge {
   saveFile(requestId: string, filename: string, text: string): void;
   /** Opens the system "open" picker; answers via fileResult. */
   openFile(requestId: string): void;
+  /** This build's name, e.g. "1.0.7". Absent in builds before updates. */
+  appVersion?(): string;
+  /** Asks GitHub for a newer build; answers via onUpdate. `manual` makes it
+   * report "none" and errors too, not just an available update. */
+  checkForUpdate?(manual: boolean): void;
+  /** Downloads the newer build and opens Android's installer; progress and
+   * failures come back via onUpdate. */
+  installUpdate?(): void;
 }
 
 /** Hooks the app calls into. Defined here, on window, so the Java side only
@@ -40,7 +48,17 @@ interface EvoNativeHooks {
   onPause?: () => void;
   onResume?: () => void;
   fileResult: (requestId: string, status: string, payload: string) => void;
+  onUpdate?: (state: UpdateState, detail: string) => void;
 }
+
+/** What the app reports about updates.
+ * - available: a newer build exists; detail is its version name.
+ * - none: this is the newest (only reported for a manual check).
+ * - downloading: detail is a percentage, or '' if the size is unknown.
+ * - installing: the installer is open.
+ * - permission: the player was sent to allow installs from Evo.
+ * - error: detail says what went wrong. */
+export type UpdateState = 'available' | 'none' | 'downloading' | 'installing' | 'permission' | 'error';
 
 declare global {
   interface Window {
@@ -118,4 +136,28 @@ export function onAppLifecycle(onPause: () => void, onResume: () => void): void 
   const h = hooks();
   h.onPause = onPause;
   h.onResume = onResume;
+}
+
+/** Whether this build of the app can update itself. */
+export function canSelfUpdate(): boolean {
+  const b = nativeBridge();
+  return !!b && typeof b.checkForUpdate === 'function' && typeof b.installUpdate === 'function';
+}
+
+export function appVersion(): string | null {
+  const b = nativeBridge();
+  return b && typeof b.appVersion === 'function' ? b.appVersion() : null;
+}
+
+export function onUpdateState(listener: (state: UpdateState, detail: string) => void): void {
+  if (!isNativeApp()) return;
+  hooks().onUpdate = listener;
+}
+
+export function checkForUpdate(manual: boolean): void {
+  nativeBridge()?.checkForUpdate?.(manual);
+}
+
+export function installUpdate(): void {
+  nativeBridge()?.installUpdate?.();
 }

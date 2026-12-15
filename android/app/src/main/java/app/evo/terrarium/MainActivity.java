@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
 
     private WebView webView;
     private boolean resumed;
+    private Updater updater;
 
     // One file picker at a time; the page disables its buttons while waiting.
     private String pendingId;
@@ -104,6 +105,14 @@ public class MainActivity extends Activity {
             }
         });
 
+        updater = new Updater(this, (state, detail) -> {
+            final String js = "window.__evoNative && window.__evoNative.onUpdate && window.__evoNative.onUpdate("
+                    + JSONObject.quote(state) + "," + JSONObject.quote(detail) + ")";
+            runOnUiThread(() -> {
+                if (webView != null) webView.evaluateJavascript(js, null);
+            });
+        });
+
         webView.addJavascriptInterface(new Bridge(), "EvoNative");
 
         if (savedInstanceState != null) {
@@ -145,6 +154,9 @@ public class MainActivity extends Activity {
         webView.onResume();
         webView.evaluateJavascript(
                 "window.__evoNative && window.__evoNative.onResume && window.__evoNative.onResume()", null);
+        // Checks GitHub at most every few hours, or carries on an update the
+        // player just allowed in Settings.
+        if (updater != null) updater.onResume();
     }
 
     @Override
@@ -345,6 +357,21 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void openFile(String id) {
             runOnUiThread(() -> startOpenFile(id));
+        }
+
+        @JavascriptInterface
+        public String appVersion() {
+            return updater.currentName();
+        }
+
+        @JavascriptInterface
+        public void checkForUpdate(boolean manual) {
+            updater.check(manual);
+        }
+
+        @JavascriptInterface
+        public void installUpdate() {
+            runOnUiThread(() -> updater.install());
         }
     }
 }

@@ -85,3 +85,23 @@ export function onAppLifecycle(onPause, onResume) {
     h.onPause = onPause;
     h.onResume = onResume;
 }
+/** Whether this build of the app can update itself. */
+export function canSelfUpdate() {
+    const b = nativeBridge();
+    return !!b && typeof b.checkForUpdate === 'function' && typeof b.installUpdate === 'function';
+}
+export function appVersion() {
+    const b = nativeBridge();
+    return b && typeof b.appVersion === 'function' ? b.appVersion() : null;
+}
+export function onUpdateState(listener) {
+    if (!isNativeApp())
+        return;
+    hooks().onUpdate = listener;
+}
+export function checkForUpdate(manual) {
+    nativeBridge()?.checkForUpdate?.(manual);
+}
+export function installUpdate() {
+    nativeBridge()?.installUpdate?.();
+}

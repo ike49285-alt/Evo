@@ -11,7 +11,7 @@ import { defaultTreeCamera, drawTree, hitTestTree, panTreeCamera, zoomTreeCamera
 import { drawSpeciesTree } from './ui/speciestree.js';
 import { exportSave, importSave, loadGame, saveGame } from './save.js';
 import { offerRunDownload } from './download.js';
-import { isNativeApp, nativeOpenFile, onAppLifecycle } from './native.js';
+import { appVersion, canSelfUpdate, checkForUpdate, installUpdate, isNativeApp, nativeOpenFile, onAppLifecycle, onUpdateState, } from './native.js';
 // The dish at the default population cap. Everything else scales off these.
 const BASE_POP_CAP = 320;
 const BASE_WORLD_WIDTH = 2400;
@@ -2101,6 +2101,91 @@ window.addEventListener('beforeunload', attemptSave);
 // "nothing has saved" warning for a gap that was only the app being paused.
 onAppLifecycle(attemptSave, attemptSave);
 renderSaveStatus();
+// --- app updates (Android app only) ---------------------------------------
+// The app asks GitHub for a newer build when it opens and when it comes back
+// after a while; native code does the asking and the downloading, this only
+// shows what it reports. Installing is never automatic: Android shows its own
+// installer, and the player confirms there.
+if (canSelfUpdate()) {
+    const banner = el('update-banner');
+    const msg = el('update-msg');
+    const goBtn = el('update-go');
+    const laterBtn = el('update-later');
+    const versionLine = el('app-version');
+    const versionText = el('app-version-text');
+    const checkBtn = el('app-check-update');
+    const current = appVersion() ?? '';
+    let offered = '';
+    let dismissed = '';
+    let manualCheck = false;
+    versionText.textContent = `App build ${current}`;
+    versionLine.hidden = false;
+    const show = (text, buttons) => {
+        msg.textContent = text;
+        goBtn.hidden = buttons === 'none';
+        laterBtn.hidden = buttons === 'none';
+        goBtn.textContent = buttons === 'retry' ? 'Try again' : 'Update';
+        goBtn.disabled = false;
+        banner.hidden = false;
+    };
+    onUpdateState((state, detail) => {
+        const wasManual = manualCheck;
+        if (state !== 'downloading')
+            manualCheck = false;
+        checkBtn.disabled = false;
+        switch (state) {
+            case 'available':
+                offered = detail;
+                if (detail !== dismissed || wasManual) {
+                    show(`Update available: build ${detail} (you have ${current}). Your run is saved first.`, 'offer');
+                }
+                if (wasManual)
+                    versionText.textContent = `App build ${current} · build ${detail} is available`;
+                break;
+            case 'none':
+                versionText.textContent = `App build ${current} · this is the newest`;
+                break;
+            case 'downloading':
+                show(detail ? `Downloading update… ${detail}%` : 'Downloading update…', 'none');
+                break;
+            case 'installing':
+                // Android's installer is on screen now. If the player backs out of
+                // it, this is what they come back to.
+                show(`Build ${offered} is ready to install.`, 'offer');
+                break;
+            case 'permission':
+                show('Allow "Install unknown apps" for Evo, then come back here.', 'none');
+                break;
+            case 'error':
+                if (offered || !wasManual)
+                    show(`Update failed: ${detail}`, 'retry');
+                else
+                    versionText.textContent = `App build ${current} · could not check: ${detail}`;
+                break;
+        }
+    });
+    goBtn.addEventListener('click', () => {
+        goBtn.disabled = true;
+        // Saved here as well as by native code, so the run is on disk before
+        // anything starts replacing the app.
+        attemptSave();
+        if (offered)
+            installUpdate();
+        else
+            checkForUpdate(true);
+    });
+    laterBtn.addEventListener('click', () => {
+        dismissed = offered;
+        banner.hidden = true;
+    });
+    checkBtn.addEventListener('click', () => {
+        manualCheck = true;
+        checkBtn.disabled = true;
+        versionText.textContent = `App build ${current} · checking…`;
+        checkForUpdate(true);
+    });
+    checkForUpdate(false);
+}
 // How the boot-time load actually went. Both branches used to be silent:
 // an unreadable save just became an empty dish with no explanation, which
 // is indistinguishable from "the game forgot my run for no reason".

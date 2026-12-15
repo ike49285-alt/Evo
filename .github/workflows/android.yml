@@ -6,6 +6,12 @@ name: android
 # which is a link you can open on the phone itself.
 on:
   push:
+    # Only these branches publish, because every release is offered to the
+    # installed app as an update (android/app/.../Updater.java). A build from
+    # an experimental branch would otherwise land on the phone.
+    branches:
+      - claude/android-app
+      - claude/cell-lab-evolution-simulator-nu6bbe
     paths:
       - 'src/**'
       - 'dist/**'

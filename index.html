@@ -52,6 +52,12 @@
           <span id="save-alert-msg"></span>
           <button id="save-alert-export" class="btn">Export run</button>
         </div>
+        <!-- Android app only (see native.ts): a newer build is on GitHub. -->
+        <div id="update-banner" class="update-banner" role="status" hidden>
+          <span id="update-msg"></span>
+          <button id="update-go" class="btn primary">Update</button>
+          <button id="update-later" class="btn">Later</button>
+        </div>
         <div class="hint">Drag to pan · Scroll to zoom · tap a virtunism to inspect it</div>
       </div>
 
@@ -359,6 +365,10 @@
       <div class="save-actions">
         <button id="save-import" class="btn danger">Restore this run</button>
       </div>
+      <p id="app-version" class="save-note app-version" hidden>
+        <span id="app-version-text"></span>
+        <button id="app-check-update" class="btn">Check for updates</button>
+      </p>
     </div>
   </div>
 
