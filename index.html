@@ -69,7 +69,7 @@
               nothing steps in: if every lineage dies out, it stays dead
               until you release something new from here. There's no
               body-plan editor — every functional part traces back to a
-              real folded protein (see the Species tab), so there's
+              real folded protein (see the Species view in the Tree tab), so there's
               nothing to hand-pick. This releases a population from a
               fresh, fully random gene sequence, guaranteed a viable way
               to feed itself. Its brain starts random — evolution shapes
@@ -109,24 +109,6 @@
             <button id="btn-release" class="btn primary wide">Release Random Population</button>
           </section>
 
-          <section id="tab-species" class="tab-panel">
-            <div class="tree-toolbar">
-              <p class="tree-hint">
-                Every species and what it split from. Each bar runs from
-                founding to extinction — or to now. Marker size is peak
-                population. Tap one for its card.
-              </p>
-              <div class="tree-actions">
-                <label class="species-toggle" title="Include lineages with no living members">
-                  <input type="checkbox" id="species-show-extinct" />
-                  Show extinct
-                </label>
-                <button id="species-fit" class="btn" title="Reset the tree view">Fit</button>
-              </div>
-            </div>
-            <canvas id="chart-species-tree"></canvas>
-            <p id="species-tree-empty" class="species-empty" hidden></p>
-          </section>
 
           <section id="tab-ecosystem" class="tab-panel">
             <div class="vitals-row">
@@ -298,7 +280,31 @@
           </section>
 
           <section id="tab-tree" class="tab-panel">
-            <div class="tree-toolbar">
+            <!-- Two trees in one tab. Individuals: everyone alive and their
+                 ancestry, pruned as lines die out. Species: every species
+                 that ever existed, extinct ones included, with a card each.
+                 The .tv-ind / .tv-sp elements belong to one view each. -->
+            <div class="tree-mode" role="group" aria-label="Which tree">
+              <button class="tree-mode-btn active" data-mode="individuals" aria-pressed="true">Individuals</button>
+              <button class="tree-mode-btn" data-mode="species" aria-pressed="false">Species</button>
+            </div>
+            <div class="tree-toolbar tv-sp">
+              <p class="tree-hint">
+                Every species and what it split from. Each bar runs from
+                founding to extinction — or to now. Marker size is peak
+                population. Tap one for its card.
+              </p>
+              <div class="tree-actions">
+                <label class="species-toggle" title="Include lineages with no living members">
+                  <input type="checkbox" id="species-show-extinct" />
+                  Show extinct
+                </label>
+                <button id="species-fit" class="btn" title="Reset the tree view">Fit</button>
+              </div>
+            </div>
+            <canvas id="chart-species-tree" class="tv-sp"></canvas>
+            <p id="species-tree-empty" class="species-empty tv-sp" hidden></p>
+            <div class="tree-toolbar tv-ind">
               <p class="tree-hint">
                 Tips are collapsed clades, sized by population. Drag to pan,
                 scroll or pinch to zoom in.
@@ -309,8 +315,8 @@
                 <button id="tree-clear" class="btn" title="Deselect">Clear</button>
               </div>
             </div>
-            <canvas id="chart-tree"></canvas>
-            <div id="tree-detail" class="tree-detail"></div>
+            <canvas id="chart-tree" class="tv-ind"></canvas>
+            <div id="tree-detail" class="tree-detail tv-ind"></div>
           </section>
         </div>
       </aside>
@@ -318,9 +324,6 @@
       <nav id="tab-rail" role="tablist" aria-orientation="vertical">
         <button class="tab-btn active" data-tab="designer" role="tab" aria-selected="true" title="Designer">
           <span class="tab-icon" aria-hidden="true">🧬</span><span class="tab-label">Designer</span>
-        </button>
-        <button class="tab-btn" data-tab="species" role="tab" aria-selected="false" title="Species">
-          <span class="tab-icon" aria-hidden="true">🏷</span><span class="tab-label">Species</span>
         </button>
         <button class="tab-btn" data-tab="ecosystem" role="tab" aria-selected="false" title="Ecosystem">
           <span class="tab-icon" aria-hidden="true">📈</span><span class="tab-label">Ecosystem</span>

@@ -270,8 +270,7 @@ main { flex: 1 1 auto; display: flex; min-height: 0; }
 /* The Tree of Life canvas needs to fill whatever height is left in the
    panel, not grow with its content — this is the one panel that isn't a
    plain scrolling block. */
-#tab-tree.tab-panel.active,
-#tab-species.tab-panel.active {
+#tab-tree.tab-panel.active {
   display: flex; flex-direction: column; height: 100%; min-height: 0; gap: 8px;
 }
 
@@ -454,6 +453,21 @@ canvas.chart {
   white-space: nowrap; cursor: pointer;
 }
 .species-toggle input { accent-color: var(--accent); }
+
+/* Individuals | Species switch at the top of the Tree tab. Each view's
+   elements carry .tv-ind or .tv-sp, and the tab's class says which shows. */
+.tree-mode {
+  display: flex; flex: 0 0 auto;
+  border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+}
+.tree-mode-btn {
+  flex: 1 1 0; padding: 7px 10px; border: 0; background: var(--panel-2);
+  color: var(--text-dim); font: inherit; font-size: var(--fs-body); cursor: pointer;
+}
+.tree-mode-btn + .tree-mode-btn { border-left: 1px solid var(--line); }
+.tree-mode-btn.active { background: var(--btn-primary-bg); color: var(--text); }
+#tab-tree.species-mode .tv-ind,
+#tab-tree:not(.species-mode) .tv-sp { display: none !important; }
 .specimen-name { font-family: var(--font-serif); color: var(--accent-2); }
 
 /* The full per-individual breakout, appended below the tree canvas --
@@ -607,7 +621,7 @@ canvas.chart {
      (one can be set silently from another tab entirely, and that must
      never shift that other tab's own layout). Reverts automatically the
      moment Clear empties #tree-detail; no JS involved. */
-  body:has(#tab-tree.tab-panel.active #tree-detail:not(:empty)) .tree-toolbar .panel-hint {
+  body:has(#tab-tree.tab-panel.active:not(.species-mode) #tree-detail:not(:empty)) .tree-toolbar .panel-hint {
     display: none;
   }
   /* A hardcoded `height: 70dvh` here previously overflowed the viewport:
@@ -624,10 +638,10 @@ canvas.chart {
      and .sidebar grows via flex-grow to take whatever's genuinely left
      in `main`. flex-grow only ever distributes real leftover space, so
      this can't manufacture an overflow the way a fixed vh guess can. */
-  body:has(#tab-tree.tab-panel.active #tree-detail:not(:empty)) .canvas-wrap {
+  body:has(#tab-tree.tab-panel.active:not(.species-mode) #tree-detail:not(:empty)) .canvas-wrap {
     flex: 0 1 90px; min-height: 90px;
   }
-  body:has(#tab-tree.tab-panel.active #tree-detail:not(:empty)) .sidebar {
+  body:has(#tab-tree.tab-panel.active:not(.species-mode) #tree-detail:not(:empty)) .sidebar {
     height: auto; max-height: none; flex: 1 1 auto;
   }
 }
@@ -671,7 +685,7 @@ canvas.chart {
      roomier dimension in this breakpoint (the sidebar isn't
      height-capped — see max-height: none above), so hiding the hint is
      sufficient on its own; no separate grow-the-sidebar rule needed. */
-  body:has(#tab-tree.tab-panel.active #tree-detail:not(:empty)) .tree-toolbar .panel-hint {
+  body:has(#tab-tree.tab-panel.active:not(.species-mode) #tree-detail:not(:empty)) .tree-toolbar .panel-hint {
     display: none;
   }
 }

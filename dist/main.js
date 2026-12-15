@@ -438,7 +438,7 @@ btnVision.addEventListener('click', () => {
     showVision = !showVision;
     btnVision.classList.toggle('active', showVision);
 });
-// --- tab rail (Designer / Species / Ecosystem / Chemistry / Tree) --------
+// --- tab rail (Designer / Ecosystem / Chemistry / Tree) -----------------
 let activeTab = 'designer';
 document.querySelectorAll('#tab-rail .tab-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -451,12 +451,30 @@ document.querySelectorAll('#tab-rail .tab-btn').forEach((btn) => {
         btn.setAttribute('aria-selected', 'true');
         activeTab = btn.dataset.tab;
         el(`tab-${activeTab}`).classList.add('active');
-        // Arriving at the Species tab must populate it immediately, whatever the
+        // Arriving at the Species view must populate it immediately, whatever the
         // tick happens to be — and while paused the tick never moves again, which
         // is precisely how the old panel came to render nothing at all on a
         // paused dish. Declared later in the file; this runs on a click, long
         // after the module has finished loading.
-        if (activeTab === 'species')
+        if (activeTab === 'tree' && treeMode === 'species')
+            refreshSpeciesSummaries(true);
+    });
+});
+// --- Tree tab: Individuals | Species --------------------------------------
+// The Tree tab holds both phylogenies (they used to be two tabs). Only the
+// visible one is drawn each frame; see updateTree and updateSpeciesPanel.
+let treeMode = 'individuals';
+const treeTab = el('tab-tree');
+document.querySelectorAll('#tab-tree .tree-mode-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+        treeMode = btn.dataset.mode === 'species' ? 'species' : 'individuals';
+        document.querySelectorAll('#tab-tree .tree-mode-btn').forEach((b) => {
+            const on = b === btn;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-pressed', String(on));
+        });
+        treeTab.classList.toggle('species-mode', treeMode === 'species');
+        if (treeMode === 'species')
             refreshSpeciesSummaries(true);
     });
 });
@@ -845,7 +863,7 @@ function speciesTreeNodes() {
     return nodes;
 }
 function updateSpeciesPanel() {
-    if (activeTab !== 'species')
+    if (activeTab !== 'tree' || treeMode !== 'species')
         return;
     refreshSpeciesSummaries(false);
     const nodes = speciesTreeNodes();
@@ -882,6 +900,8 @@ const speciesModalRadar = el('species-modal-radar');
 const speciesModalTraits = el('species-modal-traits');
 const speciesModalLineage = el('species-modal-lineage');
 let openedSpeciesLineageId = null;
+/** When the card last opened. See the backdrop handler below. */
+let speciesModalOpenedAt = 0;
 function renderSpeciesModal(s) {
     speciesModalSwatch.style.background = `hsl(${s.hue}, 60%, 45%)`;
     speciesModalName.textContent = s.name; // player-entered text — textContent only, never innerHTML
@@ -918,8 +938,12 @@ function renderSpeciesModal(s) {
 }
 function openSpeciesModal(s) {
     openedSpeciesLineageId = s.lineageId;
-    renderSpeciesModal(s);
+    // Shown before it is rendered, not after: the radar sizes its canvas from
+    // its on-screen size, and a canvas inside a hidden card measures 0x0. Drawn
+    // that way it became one pixel, stretched by CSS into a solid green square.
     speciesModal.hidden = false;
+    speciesModalOpenedAt = performance.now();
+    renderSpeciesModal(s);
 }
 function closeSpeciesModal() {
     openedSpeciesLineageId = null;
@@ -930,6 +954,14 @@ function closeSpeciesModal() {
 }
 speciesModalClose.addEventListener('click', closeSpeciesModal);
 speciesModal.addEventListener('click', (e) => {
+    // On a touchscreen the tap that opened this card is followed, a moment
+    // later, by a synthetic click at the same spot. The card opens on
+    // pointerup, so by then the backdrop is under the finger, and that click
+    // used to land on it and close the card again within a few frames: tapping
+    // a species just flashed the card. A real tap on the backdrop can't come
+    // this soon after the card appears, so anything sooner is that echo.
+    if (performance.now() - speciesModalOpenedAt < 500)
+        return;
     if (e.target === speciesModal)
         closeSpeciesModal();
 });
@@ -1814,7 +1846,7 @@ el('species-fit').addEventListener('click', () => {
 // paused dish too, and the extinct set is not in the cached summaries.
 speciesShowExtinct.addEventListener('change', () => refreshSpeciesSummaries(true));
 function updateTree() {
-    if (activeTab !== 'tree')
+    if (activeTab !== 'tree' || treeMode !== 'individuals')
         return;
     treePositions = drawTree(treeCanvas, world.treeNodes, {
         selectedId: selectedIndividualId,
